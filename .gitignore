@@ -1,2 +1,4 @@
 .idea/
 *.step
+build/
+local.properties
