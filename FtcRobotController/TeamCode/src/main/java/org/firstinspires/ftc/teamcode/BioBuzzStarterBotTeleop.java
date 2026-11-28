@@ -1,4 +1,3 @@
-
 /*   MIT License
  *   Copyright (c) [2026] [Base 10 Assets, LLC]
  *
@@ -7,7 +6,7 @@
  *   in the Software without restriction, including without limitation the rights
  *   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
  *   copies of the Software, and to permit persons to whom the Software is
- *   furnished to do so, subject to the following conditions: 
+ *   furnished to do so, subject to the following conditions:
 
  *   The above copyright notice and this permission notice shall be included in all
  *   copies or substantial portions of the Software.
@@ -33,11 +32,6 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
-import com.qualcomm.robotcore.hardware.Servo;
-
-import com.acmerobotics.dashboard.FtcDashboard;
-import com.acmerobotics.dashboard.config.Config;
-import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 
 
 /*
@@ -55,26 +49,18 @@ import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
  * we will also need to adjust the "PIDF" coefficients with some that are a better fit for our application.
  */
 
-@Config
 @TeleOp(name = "BioBuzz StarterBot Teleop", group = "StarterBot")
 //@Disabled
-public class BioBuzzStarterBotTeleop extends OpMode {
+public class BioBuzzStarterbotTeleop extends OpMode {
 
     // Declare OpMode members.
     private DcMotor leftDrive = null;
     private DcMotor rightDrive = null;
     private DcMotorEx launcher = null;
     private DcMotor intake = null;
-    private Servo leftIntakeServo = null;
-    private Servo rightIntakeServo = null;
+    private CRServo leftIntakeServo = null;
+    private CRServo rightIntakeServo = null;
     private CRServo windmillServo = null;
-
-    // Flap servo control (D-Pad Up / Down)
-    private int servoAngle = 180;                 // Start fully UP (safe, not smashing into ground)
-    private final int MAX_SERVO_ANGLE = 180;
-    private final double SERVO_RANGE_DEG = 180.0;
-    private boolean prevDpadUp = false;
-    private boolean prevDpadDown = false;
 
     /*
      * These two variables are used to control the velocity of the launcher motor.
@@ -86,14 +72,8 @@ public class BioBuzzStarterBotTeleop extends OpMode {
      * in the launch() function to only run the windmill servo when the motor is spinning fast
      * enough to make a successful throw.
      */
-    public static int LAUNCHER_TARGET_VELOCITY = 1500;
-    public static int LAUNCHER_MIN_VELOCITY = 1400;
-
-    // PIDF coefficients — editable live from the dashboard!
-    public static double PIDF_P = 40;
-    public static double PIDF_I = 0;
-    public static double PIDF_D = 0;
-    public static double PIDF_F = 12.5;
+    public final int LAUNCHER_TARGET_VELOCITY = 1250;
+    public final int LAUNCHER_MIN_VELOCITY = 1200;
 
     /*
      * These two variables store the power we need to apply to the motors. In other cases, we may
@@ -122,8 +102,8 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         intake = hardwareMap.get(DcMotor.class, "intake");
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
         windmillServo = hardwareMap.get(CRServo.class, "windmill");
-        leftIntakeServo = hardwareMap.get(Servo.class, "left_intake_servo");
-        rightIntakeServo = hardwareMap.get(Servo.class, "right_intake_servo");
+        leftIntakeServo = hardwareMap.get(CRServo.class, "left_intake_servo");
+        rightIntakeServo = hardwareMap.get(CRServo.class, "right_intake_servo");
 
         /*
          * To drive forward, most robots need the motor on one side to be reversed,
@@ -143,7 +123,6 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         leftDrive.setZeroPowerBehavior(BRAKE);
         rightDrive.setZeroPowerBehavior(BRAKE);
         intake.setZeroPowerBehavior(BRAKE);
-        launcher.setZeroPowerBehavior(BRAKE);
 
         /*
          * Here we set our launcher to the RUN_USING_ENCODER runmode.
@@ -154,19 +133,21 @@ public class BioBuzzStarterBotTeleop extends OpMode {
          */
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(PIDF_P, PIDF_I, PIDF_D, PIDF_F));
-
-        // Wrap telemetry so it shows on both Driver Station AND the dashboard
-        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
 
         /*
          * set Feeders to an initial value to initialize the servo controller
          */
-        // Start flap fully UP (1.0 = up, 0.0 = down/ground)
-        servoAngle = 180;
-        leftIntakeServo.setPosition(servoAngle / SERVO_RANGE_DEG);  // 0.5 = middle
-        rightIntakeServo.setPosition(servoAngle / SERVO_RANGE_DEG);
+        leftIntakeServo.setPower(0);
+        rightIntakeServo.setPower(0);
         windmillServo.setPower(0);
+
+        /*
+         * Much like our drivetrain motors, we set the right intake servo to reverse so that both
+         * servos work to pull elements into the intake.
+         */
+        rightIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
+        windmillServo.setDirection(DcMotorSimple.Direction.REVERSE);
 
         /*
          * Tell the driver that initialization is complete.
@@ -193,46 +174,54 @@ public class BioBuzzStarterBotTeleop extends OpMode {
      */
     @Override
     public void loop() {
+        /*
+         * Here we call a function called arcadeDrive. The arcadeDrive function takes the input from
+         * the joysticks, and applies power to the left and right drive motor to move the robot
+         * as requested by the driver. "arcade" refers to the control style we're using here.
+         * Much like a classic arcade game, when you move the left joystick forward both motors
+         * work to drive the robot forward, and when you move the right joystick left and right
+         * both motors work to rotate the robot. Combinations of these inputs can be used to create
+         * more complex maneuvers.
+         */
         arcadeDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x);
 
-        // Intake: R2 pulls in, L2 pushes out.
-        if (gamepad1.right_trigger > 0.5) {
-            intakePower = 0.9;
-        } else if (gamepad1.left_trigger > 0.5) {
-            intakePower = -0.9;
-        } else {
-            intakePower = 0;
-        }
+        /*
+         * Set the intake power variable to equal the right trigger, minus the left trigger.
+         * Each trigger outputs a signal from 0-1, with 0 as fully released, and 1 fully depressed.
+         * This gives us proportional control of the intake speed. The speed increases as we pull
+         * the right trigger further. It's occasionally helpful to be able to reverse the intake,
+         * so we also factor in the left trigger. If the left trigger is fully depressed,
+         * the intakePower variable will be -1. If the right trigger is fully depressed, the variable
+         * will be 1. If the driver pulls both triggers, the intake will remain off.
+         * We use this technique (creating a variable, and setting it to our control inputs) to
+         * allow us to avoid setting the same motors/servos power more than once per loop. That can
+         * create erratic behavior.
+         */
+        intakePower = gamepad1.right_trigger - gamepad1.left_trigger;
 
-        intake.setPower(intakePower);
-
-        // D-Pad Up/Down: adjust flap angle (one step per press)
-        if (gamepad1.dpad_up && !prevDpadUp) {
-            servoAngle = Math.min(servoAngle + 10, MAX_SERVO_ANGLE);
-        }
-        if (gamepad1.dpad_down && !prevDpadDown) {
-            servoAngle = Math.max(servoAngle - 10, 0);
-        }
-        prevDpadUp = gamepad1.dpad_up;
-        prevDpadDown = gamepad1.dpad_down;
-
-        // Apply flap position to intake servos
-        double flapPosition = servoAngle / SERVO_RANGE_DEG;
-        leftIntakeServo.setPosition(flapPosition);
-        rightIntakeServo.setPosition(flapPosition);
-
+        /*
+         * The launch() function handles setting motor velocity, and running the windmill servo
+         * to feed the elements into the launcher wheel.
+         */
         launch();
 
-        telemetry.addData("Motors", "left (%.2f), right (%.2f)",
-                leftPower, rightPower);
-        telemetry.addData("Launcher velocity", launcher.getVelocity());
-<<<<<<< Updated upstream
-=======
-        telemetry.addData("Target velocity", LAUNCHER_TARGET_VELOCITY);
-        telemetry.addData("Flap angle", servoAngle);
-        telemetry.addData("Flap position", flapPosition);
->>>>>>> Stashed changes
+        /*
+         * Here we set our intake motor and servos to their intake power. The order of operations
+         * here is important though. The gamepad triggers define the starting point for the intake
+         * power variable in each loop of our code, but inside our launch function we also sometimes
+         * change the intake power. So we need to give our launch function a chance to modify the
+         * variable before we write it to our motor and servos.
+         */
+        intake.setPower(intakePower);
+        leftIntakeServo.setPower(intakePower);
+        rightIntakeServo.setPower(intakePower);
+
+        /*
+         * Show motor powers on the Driver Station via telemetry.
+         */
+        telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftPower, rightPower);
         telemetry.addLine();
+
     }
 
     /*
@@ -254,27 +243,34 @@ public class BioBuzzStarterBotTeleop extends OpMode {
     }
 
     void launch() {
-        // Re-apply PIDF each loop so dashboard changes take effect immediately
-        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(PIDF_P, PIDF_I, PIDF_D, PIDF_F));
-
+        /*
+         * Calling gamepad1.right_bumper returns a boolean which will be true if the bumper is
+         * held down, and false if it is not. Notably, this will continue to be true for every
+         * cycle of our code that the driver holds down that bumper.
+         * The first step of our launch() function is checking to see if the user is currently
+         * holding down the right gamepad. If they are, then we want to start spinning up the launcher.
+         * Otherwise, we start spinning the launcher down.
+         */
         if (gamepad1.right_bumper) {
-            // R1: spin up the launcher
             launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
-
-            // Only feed the windmill once the wheel is up to speed
-            if (launcher.getVelocity() > LAUNCHER_MIN_VELOCITY) {
-                windmillServo.setPower(1);
-            } else {
-                windmillServo.setPower(0);
-            }
-        } else if (gamepad1.left_bumper) {
-            // L1: launcher brake (stop windmill, hold launcher at zero velocity)
-            launcher.setVelocity(0);
-            windmillServo.setPower(0);
         } else {
             launcher.setVelocity(0);
+        }
+
+        /*
+         * Here we ask if the driver is currently pressing the right bumper, AND the launcher is
+         * spinning fast enough to make a successful shot. If it is, then we will turn on the
+         * windmill servo to start feeding the elements into the launcher motor. We also
+         * add some power to the intake power. This can sometimes help dislodge stuck elements from
+         * inside the hopper.
+         */
+        if (gamepad1.right_bumper && launcher.getVelocity() > LAUNCHER_MIN_VELOCITY) {
+            windmillServo.setPower(1);
+            intakePower += 0.5;
+        } else {
             windmillServo.setPower(0);
         }
     }
+
+
 }
