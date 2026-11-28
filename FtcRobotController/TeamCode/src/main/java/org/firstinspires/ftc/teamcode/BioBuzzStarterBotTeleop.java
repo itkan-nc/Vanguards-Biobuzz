@@ -259,6 +259,8 @@ public class BioBuzzStarterbotTeleop extends OpMode {
 
     if (gamepad1.right_trigger > 0.5){
        intake.setPower(1);
+    }else{
+        intake.setPower(0);
     }
 
     if (gamepad1.left_trigger){
