@@ -273,6 +273,4 @@ public class BioBuzzStarterbotTeleop extends OpMode {
             launcher.setPower(0);
         }
     }
-
-
 }
