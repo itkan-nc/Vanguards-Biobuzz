@@ -69,6 +69,13 @@ public class BioBuzzStarterBotTeleop extends OpMode {
     private Servo rightIntakeServo = null;
     private CRServo windmillServo = null;
 
+    // Flap servo control (D-Pad Up / Down)
+    private int servoAngle = 180;                 // Start fully UP (safe, not smashing into ground)
+    private final int MAX_SERVO_ANGLE = 180;
+    private final double SERVO_RANGE_DEG = 180.0;
+    private boolean prevDpadUp = false;
+    private boolean prevDpadDown = false;
+
     /*
      * These two variables are used to control the velocity of the launcher motor.
      * They are both in encoder ticks per second. The motors we use in the FIRST Tech Challenge
@@ -155,17 +162,11 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         /*
          * set Feeders to an initial value to initialize the servo controller
          */
-        leftIntakeServo.setPosition(0.0);
-        rightIntakeServo.setPosition(0.0);
+        // Start flap fully UP (1.0 = up, 0.0 = down/ground)
+        servoAngle = 180;
+        leftIntakeServo.setPosition(servoAngle / SERVO_RANGE_DEG);  // 0.5 = middle
+        rightIntakeServo.setPosition(servoAngle / SERVO_RANGE_DEG);
         windmillServo.setPower(0);
-
-        /*
-         * Much like our drivetrain motors, we set the right intake servo to reverse so that both
-         * servos work to pull elements into the intake.
-         */
-        rightIntakeServo.setDirection(Servo.Direction.REVERSE);
-        leftIntakeServo.setDirection(Servo.Direction.REVERSE);
-        windmillServo.setDirection(DcMotorSimple.Direction.REVERSE);
 
         /*
          * Tell the driver that initialization is complete.
@@ -197,25 +198,40 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         // Intake: R2 pulls in, L2 pushes out.
         if (gamepad1.right_trigger > 0.5) {
             intakePower = 0.9;
-            leftIntakeServo.setPosition(1.0);
-            rightIntakeServo.setPosition(1.0);
         } else if (gamepad1.left_trigger > 0.5) {
             intakePower = -0.9;
-            leftIntakeServo.setPosition(0.0);
-            rightIntakeServo.setPosition(0.0);
         } else {
             intakePower = 0;
-            leftIntakeServo.setPosition(0.0);
-            rightIntakeServo.setPosition(0.0);
         }
 
         intake.setPower(intakePower);
+
+        // D-Pad Up/Down: adjust flap angle (one step per press)
+        if (gamepad1.dpad_up && !prevDpadUp) {
+            servoAngle = Math.min(servoAngle + 10, MAX_SERVO_ANGLE);
+        }
+        if (gamepad1.dpad_down && !prevDpadDown) {
+            servoAngle = Math.max(servoAngle - 10, 0);
+        }
+        prevDpadUp = gamepad1.dpad_up;
+        prevDpadDown = gamepad1.dpad_down;
+
+        // Apply flap position to intake servos
+        double flapPosition = servoAngle / SERVO_RANGE_DEG;
+        leftIntakeServo.setPosition(flapPosition);
+        rightIntakeServo.setPosition(flapPosition);
 
         launch();
 
         telemetry.addData("Motors", "left (%.2f), right (%.2f)",
                 leftPower, rightPower);
         telemetry.addData("Launcher velocity", launcher.getVelocity());
+<<<<<<< Updated upstream
+=======
+        telemetry.addData("Target velocity", LAUNCHER_TARGET_VELOCITY);
+        telemetry.addData("Flap angle", servoAngle);
+        telemetry.addData("Flap position", flapPosition);
+>>>>>>> Stashed changes
         telemetry.addLine();
     }
 
