@@ -7,6 +7,7 @@ INJECTED from /home/googer/Documents/GitHub/Vanguards-Biobuzz/FtcRobotController
 MERGED from [:FtcRobotController] /home/googer/Documents/GitHub/Vanguards-Biobuzz/FtcRobotController/FtcRobotController/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml:2:1-78:12
 MERGED from [org.firstinspires.ftc:OnBotJava:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/266a5303a8ec79e8a3354b7a763980fd/transformed/OnBotJava-12.0.0/AndroidManifest.xml:34:1-41:12
 MERGED from [org.firstinspires.ftc:Blocks:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/cf158abf8af85d239e45c79d398c3e94/transformed/Blocks-12.0.0/AndroidManifest.xml:2:1-24:12
+MERGED from [com.acmerobotics.dashboard:dashboard:0.4.16] /home/googer/.gradle/caches/9.6.0/transforms/1d43a15581795f9a8a847dcb7a24a845/transformed/dashboard-0.4.16/AndroidManifest.xml:2:1-9:12
 MERGED from [org.firstinspires.ftc:FtcCommon:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/e193df571e3f29d593463e7913745ade/transformed/FtcCommon-12.0.0/AndroidManifest.xml:3:1-183:12
 MERGED from [org.firstinspires.ftc:Inspection:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/5be415972e8224e5fcf2320175580682/transformed/Inspection-12.0.0/AndroidManifest.xml:2:1-30:12
 MERGED from [org.firstinspires.ftc:RobotServer:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/7217bd3f203d66c2d295075db10f7912/transformed/RobotServer-12.0.0/AndroidManifest.xml:2:1-9:12
@@ -95,6 +96,8 @@ MERGED from [org.firstinspires.ftc:OnBotJava:12.0.0] /home/googer/.gradle/caches
 MERGED from [org.firstinspires.ftc:OnBotJava:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/266a5303a8ec79e8a3354b7a763980fd/transformed/OnBotJava-12.0.0/AndroidManifest.xml:39:5-44
 MERGED from [org.firstinspires.ftc:Blocks:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/cf158abf8af85d239e45c79d398c3e94/transformed/Blocks-12.0.0/AndroidManifest.xml:7:5-44
 MERGED from [org.firstinspires.ftc:Blocks:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/cf158abf8af85d239e45c79d398c3e94/transformed/Blocks-12.0.0/AndroidManifest.xml:7:5-44
+MERGED from [com.acmerobotics.dashboard:dashboard:0.4.16] /home/googer/.gradle/caches/9.6.0/transforms/1d43a15581795f9a8a847dcb7a24a845/transformed/dashboard-0.4.16/AndroidManifest.xml:5:5-7:41
+MERGED from [com.acmerobotics.dashboard:dashboard:0.4.16] /home/googer/.gradle/caches/9.6.0/transforms/1d43a15581795f9a8a847dcb7a24a845/transformed/dashboard-0.4.16/AndroidManifest.xml:5:5-7:41
 MERGED from [org.firstinspires.ftc:FtcCommon:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/e193df571e3f29d593463e7913745ade/transformed/FtcCommon-12.0.0/AndroidManifest.xml:8:5-44
 MERGED from [org.firstinspires.ftc:FtcCommon:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/e193df571e3f29d593463e7913745ade/transformed/FtcCommon-12.0.0/AndroidManifest.xml:8:5-44
 MERGED from [org.firstinspires.ftc:Inspection:12.0.0] /home/googer/.gradle/caches/9.6.0/transforms/5be415972e8224e5fcf2320175580682/transformed/Inspection-12.0.0/AndroidManifest.xml:7:5-44

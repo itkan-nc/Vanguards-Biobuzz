@@ -35,6 +35,10 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
+
 
 /*
  * This file includes a teleop (driver-controlled) file for the goBILDA® StarterBot for the
@@ -51,6 +55,7 @@ import com.qualcomm.robotcore.hardware.Servo;
  * we will also need to adjust the "PIDF" coefficients with some that are a better fit for our application.
  */
 
+@Config
 @TeleOp(name = "BioBuzz StarterBot Teleop", group = "StarterBot")
 //@Disabled
 public class BioBuzzStarterBotTeleop extends OpMode {
@@ -74,8 +79,14 @@ public class BioBuzzStarterBotTeleop extends OpMode {
      * in the launch() function to only run the windmill servo when the motor is spinning fast
      * enough to make a successful throw.
      */
-    public final int LAUNCHER_TARGET_VELOCITY = 1500;
-    public final int LAUNCHER_MIN_VELOCITY = 1400;
+    public static int LAUNCHER_TARGET_VELOCITY = 1500;
+    public static int LAUNCHER_MIN_VELOCITY = 1400;
+
+    // PIDF coefficients — editable live from the dashboard!
+    public static double PIDF_P = 40;
+    public static double PIDF_I = 0;
+    public static double PIDF_D = 0;
+    public static double PIDF_F = 12.5;
 
     /*
      * These two variables store the power we need to apply to the motors. In other cases, we may
@@ -136,7 +147,10 @@ public class BioBuzzStarterBotTeleop extends OpMode {
          */
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(PIDF_P, PIDF_I, PIDF_D, PIDF_F));
+
+        // Wrap telemetry so it shows on both Driver Station AND the dashboard
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
         /*
          * set Feeders to an initial value to initialize the servo controller
@@ -224,6 +238,10 @@ public class BioBuzzStarterBotTeleop extends OpMode {
     }
 
     void launch() {
+        // Re-apply PIDF each loop so dashboard changes take effect immediately
+        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
+                new PIDFCoefficients(PIDF_P, PIDF_I, PIDF_D, PIDF_F));
+
         if (gamepad1.right_bumper) {
             // R1: spin up the launcher
             launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
