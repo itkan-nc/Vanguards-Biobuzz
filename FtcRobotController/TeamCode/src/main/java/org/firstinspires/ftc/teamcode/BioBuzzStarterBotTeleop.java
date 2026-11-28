@@ -216,7 +216,7 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         telemetry.addData("Motors", "left (%.2f), right (%.2f)",
                 leftPower, rightPower);
         telemetry.addData("Launcher velocity", launcher.getVelocity());
-        telemetry.addData("Target velocity", LAUNCHER_TARGET_VELOCITY());
+        telemetry.addData("Target velocity", LAUNCHER_TARGET_VELOCITY);
         telemetry.addLine();
     }
 
