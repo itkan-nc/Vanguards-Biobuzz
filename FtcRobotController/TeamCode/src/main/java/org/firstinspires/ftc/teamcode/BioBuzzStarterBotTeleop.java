@@ -33,6 +33,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.Servo;
 
 
 /*
@@ -59,8 +60,8 @@ public class BioBuzzStarterBotTeleop extends OpMode {
     private DcMotor rightDrive = null;
     private DcMotorEx launcher = null;
     private DcMotor intake = null;
-    private CRServo leftIntakeServo = null;
-    private CRServo rightIntakeServo = null;
+    private Servo leftIntakeServo = null;
+    private Servo rightIntakeServo = null;
     private CRServo windmillServo = null;
 
     /*
@@ -103,8 +104,8 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         intake = hardwareMap.get(DcMotor.class, "intake");
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
         windmillServo = hardwareMap.get(CRServo.class, "windmill");
-        leftIntakeServo = hardwareMap.get(CRServo.class, "left_intake_servo");
-        rightIntakeServo = hardwareMap.get(CRServo.class, "right_intake_servo");
+        leftIntakeServo = hardwareMap.get(Servo.class, "left_intake_servo");
+        rightIntakeServo = hardwareMap.get(Servo.class, "right_intake_servo");
 
         /*
          * To drive forward, most robots need the motor on one side to be reversed,
@@ -140,16 +141,16 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         /*
          * set Feeders to an initial value to initialize the servo controller
          */
-        leftIntakeServo.setPower(0);
-        rightIntakeServo.setPower(0);
+        leftIntakeServo.setPosition(0.0);
+        rightIntakeServo.setPosition(0.0);
         windmillServo.setPower(0);
 
         /*
          * Much like our drivetrain motors, we set the right intake servo to reverse so that both
          * servos work to pull elements into the intake.
          */
-        rightIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
-        leftIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
+        rightIntakeServo.setDirection(Servo.Direction.REVERSE);
+        leftIntakeServo.setDirection(Servo.Direction.REVERSE);
         windmillServo.setDirection(DcMotorSimple.Direction.REVERSE);
 
         /*
@@ -179,18 +180,22 @@ public class BioBuzzStarterBotTeleop extends OpMode {
     public void loop() {
         arcadeDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x);
 
-/*        // Intake: R2 pulls in, L2 pushes out.
+        // Intake: R2 pulls in, L2 pushes out.
         if (gamepad1.right_trigger > 0.5) {
             intakePower = 0.9;
+            leftIntakeServo.setPosition(1.0);
+            rightIntakeServo.setPosition(1.0);
         } else if (gamepad1.left_trigger > 0.5) {
             intakePower = -0.9;
+            leftIntakeServo.setPosition(0.0);
+            rightIntakeServo.setPosition(0.0);
         } else {
             intakePower = 0;
+            leftIntakeServo.setPosition(0.0);
+            rightIntakeServo.setPosition(0.0);
         }
 
         intake.setPower(intakePower);
-        leftIntakeServo.setPower(intakePower);
-        rightIntakeServo.setPower(intakePower);
 
         launch();
 
@@ -199,13 +204,29 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         telemetry.addData("Launcher velocity", launcher.getVelocity());
         telemetry.addLine();
     }
-    */
 
     /*
-    //void launch() {
-  //      if (gamepad1.right_bumper) {
-      //      // R1: spin up the launcher
-        /*    launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
+     * Code to run ONCE after the driver hits STOP
+     */
+    @Override
+    public void stop() {
+    }
+
+    void arcadeDrive(double forward, double rotate) {
+        leftPower = forward + rotate;
+        rightPower = forward - rotate;
+
+        /*
+         * Send calculated power to motors
+         */
+        leftDrive.setPower(leftPower);
+        rightDrive.setPower(rightPower);
+    }
+
+    void launch() {
+        if (gamepad1.right_bumper) {
+            // R1: spin up the launcher
+            launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
 
             // Only feed the windmill once the wheel is up to speed
             if (launcher.getVelocity() > LAUNCHER_MIN_VELOCITY) {
@@ -220,55 +241,6 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         } else {
             launcher.setVelocity(0);
             windmillServo.setPower(0);
-        }*/
-
-        if (gamepad1.left_trigger > .5) {
-            rightIntakeServo.setPower(1);
-            leftIntakeServo.setPower(1);
-            intake.setPower(1);
-        } else {
-            rightIntakeServo.setPower(0);
-            leftIntakeServo.setPower(0);
-            intake.setPower(0);
         }
-
-        if (gamepad1.left_bumper) {
-            windmillServo.setPower(1);
-            launcher.setPower(1);
-        } else {
-            windmillServo.setPower(0);
-            launcher.setPower(0);
-        }
-
-        //reverse conrolls
-        
-        if (gamepad1.right_trigger > .5) {
-            rightIntakeServo.setPower(-1);
-            leftIntakeServo.setPower(-1);
-            intake.setPower(-1);
-        } else {
-            rightIntakeServo.setPower(0);
-            leftIntakeServo.setPower(0);
-            intake.setPower(0);
-        }
-
-        if (gamepad1.right_bumper) {
-            windmillServo.setPower(-1);
-            launcher.setPower(-1);
-        } else {
-            windmillServo.setPower(0);
-            launcher.setPower(0);
-        }
-    }
-
-    void arcadeDrive(double forward, double rotate) {
-        leftPower = forward + rotate;
-        rightPower = forward - rotate;
-
-        /*
-         * Send calculated power to motors
-         */
-//        leftDrive.setPower(leftPower);
-//        rightDrive.setPower(rightPower);
     }
 }
