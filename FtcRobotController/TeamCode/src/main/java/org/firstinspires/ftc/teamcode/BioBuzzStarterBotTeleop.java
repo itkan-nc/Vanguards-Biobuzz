@@ -241,6 +241,33 @@ public class BioBuzzStarterbotTeleop extends OpMode {
         leftDrive.setPower(leftPower);
         rightDrive.setPower(rightPower);
     }
+// press R1 to launch and activate the Windmill servo
+    if (gamepad1.right_bumper){
+        windmillServo.setPower(0.9);
+        sleep(300);
+    }else{
+        windmillServo.setPower(0);
+    }
+
+// press L1 to reverse the Windmill and launcher
+    if (gamepad1.left_bumper){
+        windmillServo.setPower(-1);
+        sleep(300);
+    } else {
+        windmillServo.setPower(0);
+    }
+
+    if (gamepad1.right_trigger > 0.5){
+       intake.setPower(1);
+    }
+
+    if (gamepad1.left_trigger){
+        intake.setPower(-1);
+    }else{
+        intake.setPower(0);
+    }
+
+
 
     void launch() {
         /*
@@ -264,12 +291,6 @@ public class BioBuzzStarterbotTeleop extends OpMode {
          * add some power to the intake power. This can sometimes help dislodge stuck elements from
          * inside the hopper.
          */
-        if (gamepad1.right_bumper && launcher.getVelocity() > LAUNCHER_MIN_VELOCITY) {
-            windmillServo.setPower(1);
-            intakePower += 0.5;
-        } else {
-            windmillServo.setPower(0);
-        }
     }
 
 
