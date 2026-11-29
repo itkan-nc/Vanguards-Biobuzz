@@ -270,7 +270,7 @@ public class BioBuzzStarterbotTeleop extends OpMode {
     }
 
 
-
+//l2 output
     void launch() {
         /*
          * Calling gamepad1.right_bumper returns a boolean which will be true if the bumper is
@@ -294,6 +294,6 @@ public class BioBuzzStarterbotTeleop extends OpMode {
          * inside the hopper.
          */
     }
-
+//r1 intake
 
 }
