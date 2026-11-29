@@ -271,6 +271,14 @@ public class BioBuzzStarterbotTeleop extends OpMode {
             windmillServo.setPower(0);
         }
     }
-
-
+    if (gamepad1.dpad_up) {
+            dpad_up.setPower(0.9);
+            dpad_down.setPower(0);
+    } else if (gamepad1.dpad_down) {
+            dpad_down.setPower(-0.9);
+            dpad_up.setPower(0);
+    } else {
+            dpad_up.setPower(0);
+            dpad_down.setPower(0);
+    }
 }
