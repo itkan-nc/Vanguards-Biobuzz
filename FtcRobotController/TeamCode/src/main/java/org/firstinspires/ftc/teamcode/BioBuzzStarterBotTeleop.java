@@ -295,10 +295,10 @@ public class BioBuzzStarterbotTeleop extends OpMode {
          */
     }
     if (gamepad1.dpad_up) {
-            dpad_up.setPower(0.9);
+            dpad_up.setPower(0.75);
             dpad_down.setPower(0);
     } else if (gamepad1.dpad_down) {
-            dpad_down.setPower(-0.9);
+            dpad_down.setPower(-0.75);
             dpad_up.setPower(0);
     } else {
             dpad_up.setPower(0);
