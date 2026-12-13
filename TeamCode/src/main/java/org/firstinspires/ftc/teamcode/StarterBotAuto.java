@@ -180,6 +180,7 @@ public class StarterBotAuto extends OpMode
                 if (autoTimer.seconds() > 10) {
                     launch(false);
                     intakePower = 0;
+                    driveTimer.reset();
                     autonomousState = AutonomousState.DRIVE;
                 }
 
@@ -187,7 +188,15 @@ public class StarterBotAuto extends OpMode
 
             case DRIVE:
 
-                if (drive(DRIVE_SPEED, -120, DistanceUnit.MM, 2)) {
+                leftDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+                rightDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+
+                if (driveTimer.seconds() < 3.0) {
+                    leftDrive.setPower(-DRIVE_SPEED);
+                    rightDrive.setPower(-DRIVE_SPEED);
+                } else {
+                    leftDrive.setPower(0);
+                    rightDrive.setPower(0);
                     autonomousState = AutonomousState.COMPLETE;
                 }
 
@@ -306,7 +315,7 @@ public class StarterBotAuto extends OpMode
             double holdSeconds
     ) {
 
-        final double TOLERANCE_MM = 10;
+        final double TOLERANCE_MM = 25;
 
         double targetPosition =
                 (distanceUnit.toMm(distance) * TICKS_PER_MM);

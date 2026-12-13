@@ -73,7 +73,7 @@ public class BioBuzzStarterBotTeleop extends OpMode {
      * in the launch() function to only run the windmill servo when the motor is spinning fast
      * enough to make a successful throw.
      */
-    public final int LAUNCHER_TARGET_VELOCITY = 1250;
+    public final int LAUNCHER_TARGET_VELOCITY = 1220;
     public final int LAUNCHER_MIN_VELOCITY = 1200;
 
     /*
@@ -86,6 +86,11 @@ public class BioBuzzStarterBotTeleop extends OpMode {
 
     // Create a variable to set to the intake.
     double intakePower;
+
+    // Track launcher spin-up delay
+    private double launcherStartTime = 0;
+    private boolean launcherWasRunning = false;
+    private static final double LAUNCHER_SPIN_UP_DELAY = 1.0; // seconds
 
     /*
      * Code to run ONCE when the driver hits INIT
@@ -214,8 +219,8 @@ public class BioBuzzStarterBotTeleop extends OpMode {
          * variable before we write it to our motor and servos.
          */
         intake.setPower(intakePower);
-        leftIntakeServo.setPower(intakePower);
-        rightIntakeServo.setPower(intakePower);
+        leftIntakeServo.setPower(0);
+        rightIntakeServo.setPower(0);
 
         /*
          * Show motor powers on the Driver Station via telemetry.
@@ -252,10 +257,32 @@ public class BioBuzzStarterBotTeleop extends OpMode {
          * holding down the right gamepad. If they are, then we want to start spinning up the launcher.
          * Otherwise, we start spinning the launcher down.
          */
-        if (gamepad1.right_bumper) {
+        boolean launcherRunning = gamepad1.right_bumper;
+
+        if (launcherRunning) {
             launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
+
+            // Track when launcher starts spinning up
+            if (!launcherWasRunning) {
+                launcherStartTime = getRuntime();
+                launcherWasRunning = true;
+            }
+
+            // Only activate windmill after spin-up delay
+            double elapsedTime = getRuntime() - launcherStartTime;
+            if (elapsedTime >= LAUNCHER_SPIN_UP_DELAY) {
+                windmillServo.setPower(1);
+            } else {
+                windmillServo.setPower(0);
+            }
+        } else if (gamepad1.left_bumper) {
+            launcher.setVelocity(-1);
+            windmillServo.setPower(-1);
+            launcherWasRunning = false;
         } else {
             launcher.setVelocity(0);
+            windmillServo.setPower(0);
+            launcherWasRunning = false;
         }
 
         /*
@@ -265,12 +292,7 @@ public class BioBuzzStarterBotTeleop extends OpMode {
          * add some power to the intake power. This can sometimes help dislodge stuck elements from
          * inside the hopper.
          */
-        if (gamepad1.right_bumper && launcher.getVelocity() > LAUNCHER_MIN_VELOCITY) {
-            windmillServo.setPower(1);
-            intakePower += 0.5;
-        } else {
-            windmillServo.setPower(0);
-        }
+
     }
 
 
