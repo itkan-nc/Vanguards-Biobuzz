@@ -190,8 +190,20 @@ public class StarterBotAuto extends OpMode
                 if (drive(DRIVE_SPEED, 635, DistanceUnit.MM, 2)) {
                     autonomousState = AutonomousState.COMPLETE;
                 }
-
                 break;
+
+                private enum AutonomousState {
+                    LAUNCH,
+                    DRIVE,
+                    ROTATE,
+                    COMPLETE
+                }
+                
+                case ROTATE:
+                    if (rotate(ROTATE_SPEED, 90, AngleUnit.DEGREES, 2)) {
+                        autonomousState = AutonomousState.COMPLETE;
+                    }
+                    break;
 
             case COMPLETE:
 
