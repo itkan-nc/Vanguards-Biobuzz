@@ -201,7 +201,7 @@ public class StarterBotAuto extends OpMode
             case DRIVE2:
                 if (drive2(DRIVE_SPEED, 1016, DistanceUnit.MM, 2)) {
                     autonomousState = AutonomousState.COMPLETE;
-
+                }
             case COMPLETE:
 
                 telemetry.addLine("Auto Complete!");
