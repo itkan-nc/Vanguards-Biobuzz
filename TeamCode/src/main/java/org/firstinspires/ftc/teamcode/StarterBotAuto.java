@@ -104,7 +104,7 @@ public class StarterBotAuto extends OpMode
         DRIVE2,
         COMPLETE
     }
-
+    private AutonomousState autonomousState;
     /*
      * INITIALIZATION
      */
@@ -199,9 +199,10 @@ public class StarterBotAuto extends OpMode
                 break;
 
             case DRIVE2:
-                if (drive2(DRIVE_SPEED, 1016, DistanceUnit.MM, 2)) {
+                if (drive(DRIVE_SPEED, 1016, DistanceUnit.MM, 2)) {
                     autonomousState = AutonomousState.COMPLETE;
                 }
+                break;
             case COMPLETE:
 
                 telemetry.addLine("Auto Complete!");
