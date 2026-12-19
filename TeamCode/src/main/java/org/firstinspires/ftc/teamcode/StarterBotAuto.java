@@ -102,6 +102,8 @@ public class StarterBotAuto extends OpMode
         DRIVE,
         ROTATE,
         DRIVE2,
+        ROTATE2,
+        DRIVE3,
         COMPLETE
     }
     private AutonomousState autonomousState;
@@ -201,8 +203,25 @@ public class StarterBotAuto extends OpMode
                 int deltaTicks = (int) (1016 * TICKS_PER_MM);
                 leftDrive.setTargetPosition(leftDrive.getCurrentPosition() + deltaTicks);
                 rightDrive.setTargetPosition(rightDrive.getCurrentPosition() + deltaTicks);
+                
             case DRIVE2:
                 if (drive(DRIVE_SPEED, 1016, DistanceUnit.MM, 2)) {
+                    autonomousState = AutonomousState.ROTATE2;
+                }
+                break;
+
+            case ROTATE2:
+                if (rotate(ROTATE_SPEED, -90, AngleUnit.DEGREES, 2)) {
+                    autonomousState = AutonomousState.DRIVE3;
+                }
+                break;
+
+                int deltaTicks = (int) (1854 * TICKS_PER_MM);
+                leftDrive.setTargetPosition(leftDrive.getCurrentPosition() + deltaTicks);
+                rightDrive.setTargetPosition(rightDrive.getCurrentPosition() + deltaTicks);
+                
+            case DRIVE3:
+                if (drive(DRIVE_SPEED, 1854, DistanceUnit.MM, 2)) {
                     autonomousState = AutonomousState.COMPLETE;
                 }
                 break;
