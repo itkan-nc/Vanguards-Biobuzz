@@ -187,7 +187,7 @@ public class StarterBotAuto extends OpMode
 
             case DRIVE:
 
-                if (drive(DRIVE_SPEED, -120, DistanceUnit.MM, 2)) {
+                if (drive(DRIVE_SPEED, 635, DistanceUnit.MM, 2)) {
                     autonomousState = AutonomousState.COMPLETE;
                 }
 
