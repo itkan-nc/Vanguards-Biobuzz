@@ -100,15 +100,10 @@ public class StarterBotAuto extends OpMode
     private enum AutonomousState {
         LAUNCH,
         DRIVE,
+        ROTATE,
+        DRIVE2,
         COMPLETE
     }
-   
-    case ROTATE:
-        if (rotate(ROTATE_SPEED, 90, AngleUnit.DEGREES, 2)) {
-            autonomousState = AutonomousState.COMPLETE;
-        }
-        break;
-        private AutonomousState autonomousState;
 
     /*
      * INITIALIZATION
@@ -196,6 +191,16 @@ public class StarterBotAuto extends OpMode
                     autonomousState = AutonomousState.ROTATE;
                 }
                 break;
+
+            case ROTATE:
+                if (rotate(ROTATE_SPEED, 90, AngleUnit.DEGREES, 2)) {
+                    autonomousState = AutonomousState.DRIVE2;
+                }
+                break;
+
+            case DRIVE2:
+                if (drive2(DRIVE_SPEED, 1016, DistanceUnit.MM, 2)) {
+                    autonomousState = AutonomousState.COMPLETE;
 
             case COMPLETE:
 
