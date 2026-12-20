@@ -226,7 +226,7 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         /*
          * Show motor powers on the Driver Station via telemetry.
          */
-        telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftPower, rightPower);
+        telemetry.addData("Motors", "left front(%.2f), left rear(%.2f), right front(%.2f), right rear(%.2f)", lf, lr, rf, rr);
         telemetry.addLine();
 
         if (Math.abs(y) < DEADZONE) y = 0.0;
@@ -261,9 +261,13 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         /*
          * Send calculated power to motors
          */
+        DcMotor Access leftFront;
         leftFront.setPower(lf);
+        DcMotor Access leftRear;
         leftRear.setPower(lr);
+        DcMotor Access rightFront;
         rightFront.setPower(rf);
+        DcMotor Access rightRear;
         rightRear.setPower(rr);
     }
 
