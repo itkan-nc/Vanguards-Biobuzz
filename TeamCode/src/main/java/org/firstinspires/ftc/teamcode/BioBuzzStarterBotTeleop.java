@@ -90,6 +90,12 @@ public class BioBuzzStarterBotTeleop extends OpMode {
     // Create a variable to set to the intake.
     double intakePower;
 
+    private double lancherStartTime = 0;
+    private boolean launcherWasRunning = false;
+    private static final double LAUNCHER_SPIN_UP_DELAY = 1.0; //seconds
+    private static final double DEADZONE = 0.05;
+    private static final double SLOW_MULTIPLIER = 0.4;
+    private static final double STRAFE_CORRECTION = 1.0;
     /*
      * Code to run ONCE when the driver hits INIT
      */
@@ -101,6 +107,9 @@ public class BioBuzzStarterBotTeleop extends OpMode {
          * to 'get' must correspond to the names assigned during the robot configuration
          * step.
          */
+        /*
+            This is the device with the hardwaremap() function
+        */
         leftFront = hardwareMap.get(DcMotor.class, "left_front");
         rightFront = hardwareMap.get(DcMotor.class, "right_front");
         leftRear = hardwareMap.get(DcMotor.class, "left_rear");
@@ -111,26 +120,11 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         leftIntakeServo = hardwareMap.get(CRServo.class, "left_intake_servo");
         rightIntakeServo = hardwareMap.get(CRServo.class, "right_intake_servo");
 
-        /*
-         * To drive forward, most robots need the motor on one side to be reversed,
-         * because the axles point in opposite directions. Pushing the left stick forward
-         * MUST make robot go forward. So adjust these two lines based on your first test drive.
-         * Note: The settings here assume direct drive on left and right wheels. Gear
-         * Reduction or 90 Deg drives may require direction flips
-         */
-        leftFront.setDirection(DcMotor.Direction.FORWARD);
-        rightFront.setDirection(DcMotor.Direction.REVERSE);
-        leftRear.setDirection(DcMotor.Direction.FORWARD);
-        rightRear.setDirection(DcMotor.Direction.REVERSE);
-        /*
-         * Setting zeroPowerBehavior to BRAKE enables a "brake mode". This causes the motor to
-         * slow down much faster when it is coasting. This creates a much more controllable
-         * drivetrain. As the robot stops much quicker.
-         */
-        leftFront.setZeroPowerBehavior(BRAKE);
-        rightFront.setZeroPowerBehavior(BRAKE);
-        leftRear.setZeroPowerBehavior(BRAKE);
-        rightRear.setZeroPowerBehavior(BRAKE);
+        leftFront.setDirection(DcMotorSimple.Direction.FORWARD);
+        rightFront.setDirection(DcMotorSimple.Direction.REVERSE);
+        leftRear.setDirection(DcMotorSimple.Direction.FORWARD);
+        rightRear.setDirection(DcMotorSimple.Direction.REVERSE);
+
         intake.setZeroPowerBehavior(BRAKE);
         /*
          * Here we set our launcher to the RUN_USING_ENCODER runmode.
@@ -182,16 +176,21 @@ public class BioBuzzStarterBotTeleop extends OpMode {
      */
     @Override
     public void loop() {
+
+        // Mecanum Wheel code Math
+        double y  = -gamepad1.left_stick_y;
+        double x  = gamepad1.left_stick_x;
+        double rx = gamepad1.right_stick_x;
         /*
          * Here we call a function called arcadeDrive. The arcadeDrive function takes the input from
-         * the joysticks, and applies power to the left and right drive motor to move the robot
+         * the joysticks, and applies power to the left and right mecanum motor to move the robot
          * as requested by the driver. "arcade" refers to the control style we're using here.
          * Much like a classic arcade game, when you move the left joystick forward both motors
          * work to drive the robot forward, and when you move the right joystick left and right
          * both motors work to rotate the robot. Combinations of these inputs can be used to create
          * more complex maneuvers.
          */
-        arcadeDrive(-gamepad1.left_stick_y, gamepad1.right_stick_x);
+        arcadeDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
 
         /*
          * Set the intake power variable to equal the right trigger, minus the left trigger.
@@ -230,6 +229,18 @@ public class BioBuzzStarterBotTeleop extends OpMode {
         telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftPower, rightPower);
         telemetry.addLine();
 
+        if (Math.abs(y) < DEADZONE) y = 0.0;
+        if (Math.abs(x) < DEADZONE) x = 0.0;
+        if (Math.abs(rx) < DEADZONE) rx = 0.0;
+
+        y  = Math.signum(y)  * y  * y;
+        x  = Math.signum(x)  * x  * x * STRAFE_CORRECTION;
+        rx = Math.signum(rx) * rx * rx;
+
+        double mult = gamepad1.left_bumper ? SLOW_MULTIPLIER : 1.0;
+
+        telemetry.addData("Precision", gamepad1.left_bumper ? "ON" : "OFF");
+        
     }
 
     /*
@@ -240,14 +251,20 @@ public class BioBuzzStarterBotTeleop extends OpMode {
     }
 
     void arcadeDrive(double forward, double rotate) {
-        leftPower = forward + rotate;
-        rightPower = forward - rotate;
+        double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1.0);
+        double lf = (y + x + rx) / denominator * mult;
+        double lr = (y - x + rx) / denominator * mult;
+        double rf = (y - x - rx) / denominator * mult;
+        double rr = (y + x - rx) / denominator * mult;
+
 
         /*
          * Send calculated power to motors
          */
-        leftDrive.setPower(leftPower);
-        rightDrive.setPower(rightPower);
+        leftFront.setPower(lf);
+        leftRear.setPower(lr);
+        rightFront.setPower(rf);
+        rightRear.setPower(rr);
     }
 
     void launch() {
