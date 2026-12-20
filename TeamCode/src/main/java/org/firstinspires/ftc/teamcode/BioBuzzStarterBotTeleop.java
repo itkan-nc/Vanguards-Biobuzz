@@ -1,26 +1,8 @@
 
-/*   MIT License
- *   Copyright (c) [2026] [Base 10 Assets, LLC]
- *
- *   Permission is hereby granted, free of charge, to any person obtaining a copy
- *   of this software and associated documentation files (the "Software"), to deal
- *   in the Software without restriction, including without limitation the rights
- *   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- *   copies of the Software, and to permit persons to whom the Software is
- *   furnished to do so, subject to the following conditions:
-
- *   The above copyright notice and this permission notice shall be included in all
- *   copies or substantial portions of the Software.
-
- *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- *   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- *   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- *   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- *   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- *   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- *   SOFTWARE.
+/*
+ * MIT License
+ * Copyright (c) [2026] [Base 10 Assets, LLC]
  */
-
 
 package org.firstinspires.ftc.teamcode;
 
@@ -34,272 +16,276 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 
-
-/*
- * This file includes a teleop (driver-controlled) file for the goBILDA® StarterBot for the
- * 2026-2027 FIRST® Tech Challenge. It leverages a differential/Skid-Steer system for robot mobility,
- * one motor driving an intake roller, two servos which pull elements out of corners, and a high-speed
- * launcher motor.
- *
- * Likely the most niche concept we'll use in this example is closed-loop motor velocity control.
- * This control method reads the current speed as reported by the motor's encoder and applies a varying
- * amount of power to reach, and then hold a target velocity. The FTC SDK calls this control method
- * "RUN_USING_ENCODER". This contrasts to the default "RUN_WITHOUT_ENCODER" where you control the power
- * applied to the motor directly.
- * Since the dynamics of a launcher wheel system varies greatly from those of most other FTC mechanisms,
- * we will also need to adjust the "PIDF" coefficients with some that are a better fit for our application.
- */
-
 @TeleOp(name = "BioBuzz StarterBot Teleop", group = "StarterBot")
-//@Disabled
+
 public class BioBuzzStarterBotTeleop extends OpMode {
 
-    // Declare OpMode members.
+    // =========================
+    // HARDWARE
+    // =========================
+
     private DcMotor leftFront = null;
-    private DcMotor leftRear = null;
     private DcMotor rightFront = null;
+    private DcMotor leftRear = null;
     private DcMotor rightRear = null;
+
     private DcMotorEx launcher = null;
     private DcMotor intake = null;
+
     private CRServo leftIntakeServo = null;
     private CRServo rightIntakeServo = null;
     private CRServo windmillServo = null;
 
-    /*
-     * These two variables are used to control the velocity of the launcher motor.
-     * They are both in encoder ticks per second. The motors we use in the FIRST Tech Challenge
-     * have encoders with a resolution of 28 ticks per revolution. We can convert this to RPM
-     * by dividing the value by 28, to get to revolutions per second, before multiplying by 60
-     * to get revolutions per minute.
-     * We pass the target velocity variable to our motor to set the goal. We use the min velocity
-     * in the launch() function to only run the windmill servo when the motor is spinning fast
-     * enough to make a successful throw.
-     */
-    public final int LAUNCHER_TARGET_VELOCITY = 1250;
+
+    // =========================
+    // SETTINGS
+    // =========================
+
+    public final int LAUNCHER_TARGET_VELOCITY = 1220;
     public final int LAUNCHER_MIN_VELOCITY = 1200;
 
-    /*
-     * These two variables store the power we need to apply to the motors. In other cases, we may
-     * choose to declare these variables inside the arcadeDrive() function, instead we declare them
-     * here so that we can access them in our main loop for telemetry.
-     */
-    double leftFrontPower;
-    double rightFrontPower;
-    double leftRearPower;
-    double rightRearPower;
-    // Create a variable to set to the intake.
-    double intakePower;
-
-    private double lancherStartTime = 0;
-    private boolean launcherWasRunning = false;
-    private static final double LAUNCHER_SPIN_UP_DELAY = 1.0; //seconds
     private static final double DEADZONE = 0.05;
-    private static final double SLOW_MULTIPLIER = 0.4;
     private static final double STRAFE_CORRECTION = 1.0;
-    /*
-     * Code to run ONCE when the driver hits INIT
-     */
+    private static final double LAUNCHER_SPIN_UP_DELAY = 1.0;
+
+    private double launcherStartTime = 0;
+    private boolean launcherWasRunning = false;
+
+    double leftPower = 0;
+    double rightPower = 0;
+    double intakePower = 0;
+
+
+    // =========================
+    // INIT
+    // =========================
+
     @Override
     public void init() {
 
-        /*
-         * Initialize the hardware variables. Note that the strings used here as parameters
-         * to 'get' must correspond to the names assigned during the robot configuration
-         * step.
-         */
-        /*
-            This is the device with the hardwaremap() function
-        */
+        // Map drivetrain motors
         leftFront = hardwareMap.get(DcMotor.class, "left_front");
         rightFront = hardwareMap.get(DcMotor.class, "right_front");
         leftRear = hardwareMap.get(DcMotor.class, "left_rear");
         rightRear = hardwareMap.get(DcMotor.class, "right_rear");
+
+        // Map other motors
         intake = hardwareMap.get(DcMotor.class, "intake");
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
+
+        // Map servos
         windmillServo = hardwareMap.get(CRServo.class, "windmill");
         leftIntakeServo = hardwareMap.get(CRServo.class, "left_intake_servo");
         rightIntakeServo = hardwareMap.get(CRServo.class, "right_intake_servo");
 
+
+        // Motor directions
         leftFront.setDirection(DcMotorSimple.Direction.FORWARD);
-        rightFront.setDirection(DcMotorSimple.Direction.REVERSE);
         leftRear.setDirection(DcMotorSimple.Direction.FORWARD);
+
+        rightFront.setDirection(DcMotorSimple.Direction.REVERSE);
         rightRear.setDirection(DcMotorSimple.Direction.REVERSE);
 
+
+        // Brake settings
+        leftFront.setZeroPowerBehavior(BRAKE);
+        leftRear.setZeroPowerBehavior(BRAKE);
+        rightFront.setZeroPowerBehavior(BRAKE);
+        rightRear.setZeroPowerBehavior(BRAKE);
+
         intake.setZeroPowerBehavior(BRAKE);
-        /*
-         * Here we set our launcher to the RUN_USING_ENCODER runmode.
-         * If you notice that you have no control over the velocity of the motor, it just jumps
-         * right to a number much higher than your set point, make sure that your encoders are plugged
-         * into the port right beside the motor itself. And that the motors polarity is consistent
-         * through any wiring.
-         */
+
+
+        // Launcher setup
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+        launcher.setPIDFCoefficients(
+                DcMotor.RunMode.RUN_USING_ENCODER,
+                new PIDFCoefficients(40, 0, 0, 12.5)
+        );
 
-        /*
-         * set Feeders to an initial value to initialize the servo controller
-         */
+
+        // Initialize servos
         leftIntakeServo.setPower(0);
         rightIntakeServo.setPower(0);
         windmillServo.setPower(0);
 
-        /*
-         * Much like our drivetrain motors, we set the right intake servo to reverse so that both
-         * servos work to pull elements into the intake.
-         */
         rightIntakeServo.setDirection(DcMotorSimple.Direction.REVERSE);
         windmillServo.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        /*
-         * Tell the driver that initialization is complete.
-         */
         telemetry.addData("Status", "Initialized");
+        telemetry.update();
     }
 
-    /*
-     * Code to run REPEATEDLY after the driver hits INIT, but before they hit START
-     */
+
+    // =========================
+    // INIT LOOP
+    // =========================
+
     @Override
     public void init_loop() {
     }
 
-    /*
-     * Code to run ONCE when the driver hits START
-     */
+
+    // =========================
+    // START
+    // =========================
+
     @Override
     public void start() {
     }
 
-    /*
-     * Code to run REPEATEDLY after the driver hits START but before they hit STOP
-     */
+
+    // =========================
+    // MAIN LOOP
+    // =========================
+
     @Override
     public void loop() {
 
-        // Mecanum Wheel code Math
-        double y  = -gamepad1.left_stick_y;
-        double x  = gamepad1.left_stick_x;
-        double rx = gamepad1.right_stick_x;
-        /*
-         * Here we call a function called arcadeDrive. The arcadeDrive function takes the input from
-         * the joysticks, and applies power to the left and right mecanum motor to move the robot
-         * as requested by the driver. "arcade" refers to the control style we're using here.
-         * Much like a classic arcade game, when you move the left joystick forward both motors
-         * work to drive the robot forward, and when you move the right joystick left and right
-         * both motors work to rotate the robot. Combinations of these inputs can be used to create
-         * more complex maneuvers.
-         */
-        arcadeDrive(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
+        // =========================
+        // MECANUM DRIVE
+        // =========================
 
-        /*
-         * Set the intake power variable to equal the right trigger, minus the left trigger.
-         * Each trigger outputs a signal from 0-1, with 0 as fully released, and 1 fully depressed.
-         * This gives us proportional control of the intake speed. The speed increases as we pull
-         * the right trigger further. It's occasionally helpful to be able to reverse the intake,
-         * so we also factor in the left trigger. If the left trigger is fully depressed,
-         * the intakePower variable will be -1. If the right trigger is fully depressed, the variable
-         * will be 1. If the driver pulls both triggers, the intake will remain off.
-         * We use this technique (creating a variable, and setting it to our control inputs) to
-         * allow us to avoid setting the same motors/servos power more than once per loop. That can
-         * create erratic behavior.
-         */
+        double y = -gamepad1.left_stick_y;
+        double x = gamepad1.left_stick_x * STRAFE_CORRECTION;
+        double rx = gamepad1.right_stick_x;
+
+        // Deadzone
+        if (Math.abs(y) < DEADZONE) y = 0;
+        if (Math.abs(x) < DEADZONE) x = 0;
+        if (Math.abs(rx) < DEADZONE) rx = 0;
+
+        // Calculate motor powers
+        double denominator = Math.max(
+                Math.abs(y) + Math.abs(x) + Math.abs(rx), 1.0
+        );
+
+        double lf = (y + x + rx) / denominator;
+        double lr = (y - x + rx) / denominator;
+        double rf = (y - x - rx) / denominator;
+        double rr = (y + x - rx) / denominator;
+
+        // Apply power
+        leftFront.setPower(lf);
+        leftRear.setPower(lr);
+        rightFront.setPower(rf);
+        rightRear.setPower(rr);
+
+        leftPower = (lf + lr) / 2.0;
+        rightPower = (rf + rr) / 2.0;
+
+
+        // =========================
+        // INTAKE
+        // =========================
+
         intakePower = gamepad1.right_trigger - gamepad1.left_trigger;
 
-        /*
-         * The launch() function handles setting motor velocity, and running the windmill servo
-         * to feed the elements into the launcher wheel.
-         */
-        launch();
-
-        /*
-         * Here we set our intake motor and servos to their intake power. The order of operations
-         * here is important though. The gamepad triggers define the starting point for the intake
-         * power variable in each loop of our code, but inside our launch function we also sometimes
-         * change the intake power. So we need to give our launch function a chance to modify the
-         * variable before we write it to our motor and servos.
-         */
         intake.setPower(intakePower);
+
         leftIntakeServo.setPower(intakePower);
         rightIntakeServo.setPower(intakePower);
 
-        /*
-         * Show motor powers on the Driver Station via telemetry.
-         */
-        telemetry.addData("Motors", "left front(%.2f), left rear(%.2f), right front(%.2f), right rear(%.2f)", lf, lr, rf, rr);
-        telemetry.addLine();
 
-        if (Math.abs(y) < DEADZONE) y = 0.0;
-        if (Math.abs(x) < DEADZONE) x = 0.0;
-        if (Math.abs(rx) < DEADZONE) rx = 0.0;
+        // =========================
+        // LAUNCHER
+        // =========================
 
-        y  = Math.signum(y)  * y  * y;
-        x  = Math.signum(x)  * x  * x * STRAFE_CORRECTION;
-        rx = Math.signum(rx) * rx * rx;
+        launch();
 
-        double mult = gamepad1.left_bumper ? SLOW_MULTIPLIER : 1.0;
 
-        telemetry.addData("Precision", gamepad1.left_bumper ? "ON" : "OFF");
-        
+        // =========================
+        // TELEMETRY
+        // =========================
+
+        telemetry.addData("Status", "Running");
+
+        telemetry.addData("Left Power", "%.2f", leftPower);
+        telemetry.addData("Right Power", "%.2f", rightPower);
+
+        telemetry.addData("Intake Power", "%.2f", intakePower);
+
+        telemetry.addData(
+                "Launcher Velocity",
+                "%.0f",
+                launcher.getVelocity()
+        );
+
+        telemetry.update();
     }
 
-    /*
-     * Code to run ONCE after the driver hits STOP
-     */
-    @Override
-    public void stop() {
-    }
 
-    void arcadeDrive(double forward, double rotate) {
-        double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1.0);
-        double lf = (y + x + rx) / denominator * mult;
-        double lr = (y - x + rx) / denominator * mult;
-        double rf = (y - x - rx) / denominator * mult;
-        double rr = (y + x - rx) / denominator * mult;
-
-
-        /*
-         * Send calculated power to motors
-         */
-        DcMotor Access leftFront;
-        leftFront.setPower(lf);
-        DcMotor Access leftRear;
-        leftRear.setPower(lr);
-        DcMotor Access rightFront;
-        rightFront.setPower(rf);
-        DcMotor Access rightRear;
-        rightRear.setPower(rr);
-    }
+    // =========================
+    // LAUNCHER METHOD
+    // =========================
 
     void launch() {
-        /*
-         * Calling gamepad1.right_bumper returns a boolean which will be true if the bumper is
-         * held down, and false if it is not. Notably, this will continue to be true for every
-         * cycle of our code that the driver holds down that bumper.
-         * The first step of our launch() function is checking to see if the user is currently
-         * holding down the right gamepad. If they are, then we want to start spinning up the launcher.
-         * Otherwise, we start spinning the launcher down.
-         */
-        if (gamepad1.right_bumper) {
+
+        boolean launcherRunning = gamepad1.right_bumper;
+
+        // Run launcher
+        if (launcherRunning) {
+
             launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);
-        } else {
-            launcher.setVelocity(0);
+
+            if (!launcherWasRunning) {
+                launcherStartTime = getRuntime();
+                launcherWasRunning = true;
+            }
+
+            double elapsedTime = getRuntime() - launcherStartTime;
+
+            if (elapsedTime >= LAUNCHER_SPIN_UP_DELAY
+                    && launcher.getVelocity() >= LAUNCHER_MIN_VELOCITY) {
+
+                windmillServo.setPower(1);
+
+            } else {
+
+                windmillServo.setPower(0);
+            }
+
         }
 
-        /*
-         * Here we ask if the driver is currently pressing the right bumper, AND the launcher is
-         * spinning fast enough to make a successful shot. If it is, then we will turn on the
-         * windmill servo to start feeding the elements into the launcher motor. We also
-         * add some power to the intake power. This can sometimes help dislodge stuck elements from
-         * inside the hopper.
-         */
-        if (gamepad1.right_bumper && launcher.getVelocity() > LAUNCHER_MIN_VELOCITY) {
-            windmillServo.setPower(1);
-            intakePower += 0.5;
-        } else {
+        // Reverse launcher
+        else if (gamepad1.left_bumper) {
+
+            launcher.setVelocity(-LAUNCHER_TARGET_VELOCITY);
+            windmillServo.setPower(-1);
+
+            launcherWasRunning = false;
+        }
+
+        // Stop launcher
+        else {
+
+            launcher.setVelocity(0);
             windmillServo.setPower(0);
+
+            launcherWasRunning = false;
         }
     }
 
 
+    // =========================
+    // STOP
+    // =========================
+
+    @Override
+    public void stop() {
+
+        leftFront.setPower(0);
+        leftRear.setPower(0);
+
+        rightFront.setPower(0);
+        rightRear.setPower(0);
+
+        intake.setPower(0);
+        launcher.setVelocity(0);
+
+        leftIntakeServo.setPower(0);
+        rightIntakeServo.setPower(0);
+        windmillServo.setPower(0);
+    }
 }
